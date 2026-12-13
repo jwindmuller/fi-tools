@@ -132,6 +132,17 @@
 	.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
 	.good { color: var(--good); }
 	.bad { color: var(--bad); }
+	.timeline-visual { display: flex; gap: 12px; align-items: center; margin: 12px 0; overflow-x: auto; padding: 8px 0; }
+	.timeline-box { flex-shrink: 0; border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: #f9fafc; min-width: 140px; }
+	.timeline-label { font-weight: 600; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+	.timeline-date { font-weight: 500; font-size: 15px; margin-top: 4px; }
+	.timeline-divider { height: 1px; background: var(--border); margin: 8px 0; }
+	.timeline-amount { font-weight: 600; font-size: 15px; }
+	.timeline-source { font-size: 12px; color: var(--muted); margin-top: 4px; }
+	.timeline-arrow { flex-shrink: 0; width: 24px; height: 20px; display: flex; align-items: center; justify-content: center; }
+	.timeline-arrow::after { content: "→"; font-size: 20px; color: var(--muted); }
+	.timeline-item { list-style: none; }
+	.timeline-item > * { margin: 0; padding: 0; }
 	.alert, #error { padding: 12px; border: 1px solid #f1b5b0; border-radius: 8px; background: #fff4f2; color: var(--bad); margin-top: 12px; }
 	.example-note { margin-top: 8px; padding: 10px 12px; border-left: 3px solid var(--border); background: #f9fafc; color: var(--muted); font-size: 14px; line-height: 1.4; }
 	.example-warning { margin-top: 8px; padding: 10px 12px 10px 36px; border-left: 3px solid #d4a600; background: #fffbf0; color: #704a00; font-size: 14px; line-height: 1.4; position: relative; }
@@ -1599,7 +1610,27 @@ return module.exports; })();</script>
                 const totalDiverted = g.goal.categories.filter(model.isEnabled).reduce((sum, c) => sum + model.diverted(c), 0);
                 if (g.withInvestments && g.withInvestments.months > 0) {
                     sections.strategy.push(selected > 0 ? `<li>Diverting <strong>${selected}</strong> ${selected === 1 ? "category" : "categories"} for <strong>${money(totalDiverted)}/mo</strong></li>` : `<li class="muted">No categories selected</li>`);
-                    sections.timeline.push(`<li>Completed: <strong>${esc(formatMonth(g.withInvestments.completionMonth))}</strong></li>`);
+                    // Build visual timeline
+                    const timelineHTML = `
+						<div class="timeline-visual">
+							<div class="timeline-box timeline-start">
+								<div class="timeline-label">Start</div>
+								<div class="timeline-date">${esc(formatMonth(g.startMonth))}</div>
+								<div class="timeline-divider"></div>
+								<div class="timeline-amount">${money(startOf(g))}</div>
+								<div class="timeline-source">${index === 0 ? "One-time funds" : "Previous goal"}</div>
+							</div>
+							<div class="timeline-arrow"></div>
+							<div class="timeline-box timeline-end">
+								<div class="timeline-label">Complete</div>
+								<div class="timeline-date">${esc(formatMonth(g.withInvestments.completionMonth))}</div>
+								<div class="timeline-divider"></div>
+								<div class="timeline-amount">${g.withInvestments?.months === 0 ? "Funded at start" : money(g.goal.target)}</div>
+								<div class="timeline-source">${g.carriedOut > 0 ? `${money(g.carriedOut)} for next` : "Done"}</div>
+							</div>
+						</div>
+					`;
+                    sections.timeline.push(`<li class="timeline-item">${timelineHTML}</li>`);
                     sections.timeline.push(`<li class="muted small">(<strong>${g.withInvestments.months}</strong> ${g.withInvestments.months === 1 ? "month" : "months"})</li>`);
                     const hasInvestmentCategories = g.goal.categories.some((c) => c.investment && model.isEnabled(c));
                     if (!hasInvestmentCategories || g.withoutInvestments === g.withInvestments) {

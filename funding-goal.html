@@ -1580,13 +1580,13 @@ return module.exports; })();</script>
                 const after = index > 0 ? ` (after ${esc(result.goals[index - 1].goal.name)} is funded)` : "";
                 sections.funding.push(`<li>Starts: ${esc(formatMonth(g.startMonth))}${after}</li>`);
                 const remaining = Math.max(0, (g.debtAtStart ?? g.goal.target) - startOf(g));
-                sections.target.push(`<li>${g.debtAtStart !== undefined ? "Debt remaining" : "Still needed"}: <strong>${money(remaining)}</strong></li>`);
                 if (g.debtAtStart !== undefined) {
                     const initialDebt = g.goal.target;
                     const paidBeforeThisGoal = g.debtPaidWhileWaiting ?? 0;
                     const interestDuringThisGoal = g.withInvestments?.rows.reduce((sum, row) => sum + row.interest, 0) ?? 0;
                     const paidDuringThisGoal = initialDebt + interestDuringThisGoal;
                     const totalPaid = paidBeforeThisGoal + paidDuringThisGoal;
+                    sections.target.push(`<li>Debt remaining: <strong>${money(remaining)}</strong></li>`);
                     sections.target.push(`<li>Initial debt: <strong>${money(initialDebt)}</strong></li>`);
                     sections.target.push(`<li>When done you will have paid: <strong>${money(totalPaid)}</strong></li>`);
                     sections.target.push(`<li class="muted small">(<strong>${money(paidBeforeThisGoal)}</strong> while waiting, <strong>${money(paidDuringThisGoal)}</strong> during this goal)</li>`);

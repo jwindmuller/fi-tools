@@ -73,6 +73,12 @@
 	.category-actions button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
 	.category-actions svg { width: 20px; height: 20px; }
 	.category-actions .remove-goal { color: var(--bad); border-color: var(--bad); }
+	.drag-handle { display: none; cursor: grab; color: var(--muted); margin-right: 2px; user-select: none; }
+	.drag-handle:active { cursor: grabbing; }
+	[data-category-row] { cursor: grab; }
+	[data-category-row].dragging { opacity: 0.5; background: #f0f0f0; }
+	[data-category-row].drag-over { border-top: 2px solid var(--accent); }
+	@media screen and (max-width: 700px) { .drag-handle { display: inline; } }
 	.tag { font-size: 12px; color: var(--muted); }
 	.center { text-align: center; }
 	#one-time h3 { margin: 16px 0 2px; font-size: 15px; }
@@ -1446,8 +1452,8 @@ return module.exports; })();</script>
             }
             // Don't show edit/delete buttons for minimum payment table, but keep spacing
             const actionsColumn = isMinPaymentTable ? '<td role="cell"></td>' : `<td role="cell"><div class="category-actions"><button type="button" class="secondary" data-action="edit-category" ${at} aria-label="Edit ${esc(c.name)} settings" title="Edit ${esc(c.name)} settings" aria-haspopup="dialog" ${editDisabled}>${managerIcon(managerIcons.edit)}</button><button type="button" class="secondary remove-goal" data-action="remove" ${at} ${removeDisabled} aria-label="Remove ${esc(c.name)} from this goal" title="Remove ${esc(c.name)} from this goal">${managerIcon(managerIcons.remove)}</button></div></td>`;
-            return `<tr role="row" data-category-row class="${model.isEnabled(c) ? "" : "disabled"}">
-				<td role="cell"><input type="checkbox" data-action="toggle" ${at} ${model.isEnabled(c) ? "checked" : ""} ${checkboxDisabled} aria-label="Divert ${esc(c.name)} to goal"></td>
+            return `<tr role="row" data-category-row draggable="${isMinPaymentTable ? "false" : "true"}" class="${model.isEnabled(c) ? "" : "disabled"}">
+				<td role="cell">${isMinPaymentTable ? '' : '<span class="drag-handle" aria-label="Drag to reorder" title="Drag to reorder">⋮⋮</span>'}<input type="checkbox" data-action="toggle" ${at} ${model.isEnabled(c) ? "checked" : ""} ${checkboxDisabled} aria-label="Divert ${esc(c.name)} to goal"></td>
 				<td role="cell">${esc(displayName)}<div class="tag">${type}</div></td>
 				<td role="cell" class="num" data-label="Monthly"><span>${money(c.monthlyAmount)}</span></td>
 				<td role="cell" class="num" data-label="Divert %">${num("divertPercent", c.divertPercent, "1", "percent diverted", `max="100" placeholder="100"${divertFieldDisabled ? " disabled" : ""}`)}</td>
@@ -2121,6 +2127,63 @@ return module.exports; })();</script>
         selectedGoalIndex = Math.round(viewport.scrollLeft / viewport.clientWidth);
         updateGoalCarousel();
     });
+    // Category drag-and-drop sorting
+    let draggedRow = null;
+    let draggedGoalIndex = null;
+    let draggedCatIndex = null;
+    byId("goals").addEventListener("dragstart", (event) => {
+        const row = event.target.closest("[data-category-row]");
+        if (!row || !row.draggable)
+            return;
+        draggedRow = row;
+        draggedGoalIndex = Number(row.dataset.goal);
+        draggedCatIndex = Number(row.dataset.cat);
+        row.classList.add("dragging");
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/html", row.innerHTML);
+    });
+    byId("goals").addEventListener("dragend", (event) => {
+        const row = event.target.closest("[data-category-row]");
+        if (!row)
+            return;
+        row.classList.remove("dragging");
+        byId("goals").querySelectorAll("[data-category-row].drag-over").forEach((r) => r.classList.remove("drag-over"));
+        draggedRow = null;
+        draggedGoalIndex = null;
+        draggedCatIndex = null;
+    });
+    byId("goals").addEventListener("dragover", (event) => {
+        if (!draggedRow)
+            return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        const row = event.target.closest("[data-category-row]");
+        if (row && row !== draggedRow && Number(row.dataset.goal) === draggedGoalIndex) {
+            row.classList.add("drag-over");
+        }
+    });
+    byId("goals").addEventListener("dragleave", (event) => {
+        const row = event.target.closest("[data-category-row]");
+        if (row)
+            row.classList.remove("drag-over");
+    });
+    byId("goals").addEventListener("drop", (event) => {
+        if (!draggedRow || draggedGoalIndex === null || draggedCatIndex === null)
+            return;
+        event.preventDefault();
+        const dropRow = event.target.closest("[data-category-row]");
+        if (!dropRow || dropRow === draggedRow)
+            return;
+        const dropGoalIndex = Number(dropRow.dataset.goal);
+        const dropCatIndex = Number(dropRow.dataset.cat);
+        if (dropGoalIndex !== draggedGoalIndex)
+            return;
+        const goal = goals()[draggedGoalIndex];
+        const [moved] = goal.categories.splice(draggedCatIndex, 1);
+        goal.categories.splice(dropCatIndex > draggedCatIndex ? dropCatIndex - 1 : dropCatIndex, 0, moved);
+        save();
+        refresh(true);
+    });
     byId("previous-goal").addEventListener("click", () => showGoal(selectedGoalIndex - 1, true));
     byId("next-goal").addEventListener("click", () => showGoal(selectedGoalIndex + 1, true));
     const categoryDialog = byId("category-dialog");
@@ -2134,8 +2197,10 @@ return module.exports; })();</script>
         editingCategory = { goal: goalIndex, category: categoryIndex };
         categoryForm.reset();
         byId("category-dialog-title").textContent = category ? `Edit category: ${category.name}` : "New category";
-        byId("category-name-field").hidden = !!category;
-        categoryName.disabled = !!category;
+        byId("category-name-field").hidden = false;
+        categoryName.disabled = false;
+        if (category)
+            categoryName.value = category.name;
         settingInput(categoryFields, "amount").value = category ? String(category.monthlyAmount) : "";
         settingInput(categoryFields, "investment").checked = !!category?.investment;
         settingInput(categoryFields, "retirement").checked = !!category?.investment && category.retirement !== false;
@@ -2169,26 +2234,46 @@ return module.exports; })();</script>
         if (!editingCategory)
             return;
         const editing = editingCategory;
-        const name = editing.category === undefined ? categoryName.value.trim() : goals()[editing.goal].categories[editing.category].name;
-        if (editing.category === undefined && (!name || categoryLibrary().has(name))) {
-            invalid(categoryName, name ? "This category already exists. Select it from the list instead." : "Enter a name.");
+        const name = categoryName.value.trim();
+        if (!name) {
+            invalid(categoryName, "Enter a name.");
+            return;
+        }
+        const isNewCategory = editing.category === undefined;
+        const oldName = isNewCategory ? undefined : goals()[editing.goal].categories[editing.category].name;
+        // Check if name is already taken (but allow keeping the same name)
+        if (isNewCategory && categoryLibrary().has(name)) {
+            invalid(categoryName, "This category already exists. Select it from the list instead.");
+            return;
+        }
+        if (!isNewCategory && oldName !== name && categoryLibrary().has(name)) {
+            invalid(categoryName, "A category with this name already exists.");
             return;
         }
         const settings = readCategorySettings(categoryFields);
         if (!settings)
             return;
-        if (editing.category === undefined) {
+        if (isNewCategory) {
             const category = { name, monthlyAmount: settings.monthlyAmount };
             applyCategorySettings(category, settings);
             goals()[editing.goal].categories.push(category);
         }
         else {
-            const matching = goals().flatMap((item) => item.categories).filter((item) => item.name === name);
-            if (!settings.investment && matching.some((item) => item.employerMatch !== undefined) &&
-                !confirm("Changing this category to spending removes its employer match from all goals. Continue?"))
-                return;
-            for (const item of matching)
-                applyCategorySettings(item, settings);
+            const goal = goals()[editing.goal];
+            const category = goal.categories[editing.category];
+            const oldName_ = category.name;
+            category.name = name;
+            applyCategorySettings(category, settings);
+            // If name changed, update all matching categories in other goals
+            if (oldName_ !== name) {
+                for (const g of goals()) {
+                    for (const c of g.categories) {
+                        if (c.name === oldName_ && c !== category) {
+                            c.name = name;
+                        }
+                    }
+                }
+            }
         }
         // Re-normalize to synchronize category properties and inject debt minimum payments
         const normalized = model.normalizeConfig(state);

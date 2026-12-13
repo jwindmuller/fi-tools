@@ -1452,7 +1452,7 @@ return module.exports; })();</script>
             }
             // Don't show edit/delete buttons for minimum payment table, but keep spacing
             const actionsColumn = isMinPaymentTable ? '<td role="cell"></td>' : `<td role="cell"><div class="category-actions"><button type="button" class="secondary" data-action="edit-category" ${at} aria-label="Edit ${esc(c.name)} settings" title="Edit ${esc(c.name)} settings" aria-haspopup="dialog" ${editDisabled}>${managerIcon(managerIcons.edit)}</button><button type="button" class="secondary remove-goal" data-action="remove" ${at} ${removeDisabled} aria-label="Remove ${esc(c.name)} from this goal" title="Remove ${esc(c.name)} from this goal">${managerIcon(managerIcons.remove)}</button></div></td>`;
-            return `<tr role="row" data-category-row draggable="${isMinPaymentTable ? "false" : "true"}" class="${model.isEnabled(c) ? "" : "disabled"}">
+            return `<tr role="row" data-category-row data-goal="${index}" data-cat="${origIndex}" draggable="${isMinPaymentTable ? "false" : "true"}" class="${model.isEnabled(c) ? "" : "disabled"}">
 				<td role="cell">${isMinPaymentTable ? '' : '<span class="drag-handle" aria-label="Drag to reorder" title="Drag to reorder">⋮⋮</span>'}<input type="checkbox" data-action="toggle" ${at} ${model.isEnabled(c) ? "checked" : ""} ${checkboxDisabled} aria-label="Divert ${esc(c.name)} to goal"></td>
 				<td role="cell">${esc(displayName)}<div class="tag">${type}</div></td>
 				<td role="cell" class="num" data-label="Monthly"><span>${money(c.monthlyAmount)}</span></td>
@@ -2168,9 +2168,9 @@ return module.exports; })();</script>
             row.classList.remove("drag-over");
     });
     byId("goals").addEventListener("drop", (event) => {
+        event.preventDefault();
         if (!draggedRow || draggedGoalIndex === null || draggedCatIndex === null)
             return;
-        event.preventDefault();
         const dropRow = event.target.closest("[data-category-row]");
         if (!dropRow || dropRow === draggedRow)
             return;

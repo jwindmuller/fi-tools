@@ -139,6 +139,9 @@
 	.timeline-divider { height: 1px; background: var(--border); margin: 8px 0; }
 	.timeline-amount { font-weight: 600; font-size: 15px; }
 	.timeline-source { font-size: 12px; color: var(--muted); margin-top: 4px; }
+	.timeline-middle { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 140px; }
+	.timeline-above-arrow { font-size: 13px; text-align: center; padding: 0 8px; }
+	.timeline-below-arrow { font-size: 12px; text-align: center; padding: 0 8px; }
 	.timeline-arrow { flex-shrink: 0; width: 24px; height: 20px; display: flex; align-items: center; justify-content: center; }
 	.timeline-arrow::after { content: "→"; font-size: 20px; color: var(--muted); }
 	.timeline-item { list-style: none; }
@@ -1609,8 +1612,11 @@ return module.exports; })();</script>
                 const selected = g.goal.categories.filter(model.isEnabled).length;
                 const totalDiverted = g.goal.categories.filter(model.isEnabled).reduce((sum, c) => sum + model.diverted(c), 0);
                 if (g.withInvestments && g.withInvestments.months > 0) {
-                    sections.strategy.push(selected > 0 ? `<li>Diverting <strong>${selected}</strong> ${selected === 1 ? "category" : "categories"} for <strong>${money(totalDiverted)}/mo</strong></li>` : `<li class="muted">No categories selected</li>`);
-                    // Build visual timeline
+                    const hasInvestmentCategories = g.goal.categories.some((c) => c.investment && model.isEnabled(c));
+                    const withoutInvestmentsInfo = !hasInvestmentCategories || g.withoutInvestments === g.withInvestments
+                        ? null
+                        : g.withoutInvestments ? `Without investments: ${esc(describeProjection(g.withoutInvestments))}` : null;
+                    // Build visual timeline with strategy info above and below arrow
                     const timelineHTML = `
 						<div class="timeline-visual">
 							<div class="timeline-box timeline-start">
@@ -1620,7 +1626,11 @@ return module.exports; })();</script>
 								<div class="timeline-amount">${money(startOf(g))}</div>
 								<div class="timeline-source">${index === 0 ? "One-time funds" : "Previous goal"}</div>
 							</div>
-							<div class="timeline-arrow"></div>
+							<div class="timeline-middle">
+								${selected > 0 ? `<div class="timeline-above-arrow">Diverting <strong>${selected}</strong> ${selected === 1 ? "category" : "categories"} for <strong>${money(totalDiverted)}/mo</strong></div>` : `<div class="timeline-above-arrow muted">No categories selected</div>`}
+								<div class="timeline-arrow"></div>
+								${withoutInvestmentsInfo ? `<div class="timeline-below-arrow muted small">${withoutInvestmentsInfo}</div>` : ''}
+							</div>
 							<div class="timeline-box timeline-end">
 								<div class="timeline-label">Complete</div>
 								<div class="timeline-date">${esc(formatMonth(g.withInvestments.completionMonth))}</div>
@@ -1632,12 +1642,8 @@ return module.exports; })();</script>
 					`;
                     sections.timeline.push(`<li class="timeline-item">${timelineHTML}</li>`);
                     sections.timeline.push(`<li class="muted small">(<strong>${g.withInvestments.months}</strong> ${g.withInvestments.months === 1 ? "month" : "months"})</li>`);
-                    const hasInvestmentCategories = g.goal.categories.some((c) => c.investment && model.isEnabled(c));
                     if (!hasInvestmentCategories || g.withoutInvestments === g.withInvestments) {
                         sections.strategy.push(`<li class="muted">No investments used</li>`);
-                    }
-                    else if (g.withoutInvestments !== g.withInvestments) {
-                        sections.strategy.push(`<li class="muted small">Without investments: ${esc(describeProjection(g.withoutInvestments))}</li>`);
                     }
                 }
                 else if (!g.withInvestments) {

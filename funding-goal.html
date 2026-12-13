@@ -1615,7 +1615,7 @@ return module.exports; })();</script>
                     const hasInvestmentCategories = g.goal.categories.some((c) => c.investment && model.isEnabled(c));
                     const withoutInvestmentsInfo = !hasInvestmentCategories || g.withoutInvestments === g.withInvestments
                         ? null
-                        : g.withoutInvestments ? `Without investments: ${esc(describeProjection(g.withoutInvestments))}` : null;
+                        : g.withoutInvestments ? `Without using investments it will take ${g.withoutInvestments.months - g.withInvestments.months} ${g.withoutInvestments.months - g.withInvestments.months === 1 ? 'month' : 'months'} more` : null;
                     // Build visual timeline with strategy info above and below arrow
                     const timelineHTML = `
 						<div class="timeline-visual">

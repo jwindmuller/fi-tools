@@ -246,7 +246,7 @@
 			.goal-view[data-view-panel="categories"] [data-category-row] td[data-label] { grid-template-rows: subgrid; }
 			.goal-view[data-view-panel="categories"] [data-category-row] [data-label]::before { min-height: 0; }
 		}
-		.goal-view[data-view-panel="categories"] [data-category-row] input.small { width: 100%; }
+		.goal-view[data-view-panel="categories"] [data-category-row] input.small { width: 100%; min-height: 44px; }
 		.goal-view[data-view-panel="categories"] .category-actions { justify-content: flex-end; }
 		.goal-view[data-view-panel="categories"] .category-actions button { flex: 0 0 44px; }
 		.goal-view[data-view-panel="categories"] .categories tfoot tr { display: flex; justify-content: space-between; }
@@ -259,7 +259,7 @@
 		.goal-options { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 4px; }
 		.debt-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end; }
 		.goal-view[data-view-panel="progress"] { font-size: 14px; }
-		.goal-fields input { width: 100%; padding-block: 3px; }
+		.goal-fields input { width: 100%; min-height: 44px; }
 		.goal-fields label { min-width: 0; max-width: 100%; line-height: 1.2; }
 		.goal-due-month { flex: 0 1 auto; max-width: 100%; }
 		input, select { font-size: 16px; max-width: 100%; }
@@ -301,6 +301,7 @@
 				<span class="plan-action"><span aria-hidden="true">|</span> <button type="button" id="open" class="link" title="You can also drop a config JSON file anywhere on the page.">Load config</button></span>
 				<input type="file" id="open-file" accept=".json,application/json" hidden>
 				<span class="plan-action"><span aria-hidden="true">|</span> <button type="button" id="download" class="link">Download config</button></span>
+				<span class="plan-action"><span aria-hidden="true">|</span> <button type="button" id="new-plan" class="link">New blank plan</button></span>
 				<span class="plan-action"><span aria-hidden="true">|</span> <button type="button" id="revert" class="link">Reset to original</button></span>
 				<span class="plan-action"><span aria-hidden="true">|</span> <button type="button" id="load-example" class="link">Load example</button></span>
 			</div>
@@ -2414,6 +2415,12 @@ return module.exports; })();</script>
         input.value = "";
     });
     byId("download").addEventListener("click", download);
+    byId("new-plan").addEventListener("click", () => {
+        if (!confirm("Start a new blank plan? Your current progress will be preserved in localStorage but not shown until you reload."))
+            return;
+        const blankConfig = { goals: [] };
+        loadPlan("New blank plan", blankConfig);
+    });
     byId("revert").addEventListener("click", revert);
     byId("load-example").addEventListener("click", () => loadPlan(data.exampleName, toGoalsForm(data.example)));
     byId("open-about").addEventListener("click", () => byId("about-dialog").showModal());

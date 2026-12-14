@@ -73,6 +73,11 @@
 	.category-actions button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
 	.category-actions svg { width: 20px; height: 20px; }
 	.category-actions .remove-goal { color: var(--bad); border-color: var(--bad); }
+	.category-diverted { display: flex; align-items: center; justify-content: flex-end; gap: 4px; white-space: nowrap; }
+	.category-warning { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: #a16207; }
+	.category-warning[hidden] { display: none; }
+	.category-warning svg { width: 18px; height: 18px; }
+	#category-warning-tooltip { position: fixed; z-index: 10000; width: min(280px, calc(100vw - 16px)); box-sizing: border-box; padding: 8px; border-radius: 5px; background: #1a202c; color: white; font-size: 13px; text-align: left; pointer-events: none; }
 	.tag { font-size: 12px; color: var(--muted); }
 	.center { text-align: center; }
 	#one-time h3 { margin: 16px 0 2px; font-size: 15px; }
@@ -80,7 +85,7 @@
 	#one-time p { margin: 0 0 6px; }
 	#one-time table { width: auto; margin: 2px 0 8px; }
 	th.center { white-space: normal; max-width: 90px; }
-	tr.disabled td:not(:first-child):not(:last-child) { opacity: .45; }
+	tr.disabled td:not(:first-child):not(:last-child):not(:nth-child(5)), tr.disabled td:nth-child(5) [data-diverted] { opacity: .45; }
 	tr.disabled td:nth-child(2) { text-decoration: line-through; }
 	.goal { border-top: 1px solid var(--border); border-left: 4px solid var(--goal-color); padding: 16px 0 0 12px; margin-top: 16px; }
 	.goal:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
@@ -118,7 +123,6 @@
 	.category-name-field { display: flex; flex-direction: column; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
 	.category-name-field[hidden] { display: none; }
 	.category-name-field input { width: 100%; }
-	.category-help { font-size: 12px; margin: 6px 0; }
 	#category-form { text-align: left; }
 	#category-settings-fields { display: grid; gap: 10px; }
 	#category-settings-fields input[type=number] { width: 100%; }
@@ -369,6 +373,7 @@
 		<details id="impact-details"><summary>Per investment</summary><div id="impact-table"></div></details></section>
 </aside>
 </div>
+<div id="category-warning-tooltip" role="tooltip" hidden></div>
 <dialog id="mobile-drawer" aria-labelledby="drawer-title">
 	<div class="drawer-head"><h2 id="drawer-title"></h2><button type="button" id="close-drawer" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 	<div id="drawer-content"></div>
@@ -451,7 +456,7 @@
 	</div>
 </dialog>
 <noscript><p>This page needs JavaScript to calculate the plan.</p></noscript>
-<script id="funding-goal-data" type="application/json">{"example":{"startMonth":"2027-01","investmentAnnualReturn":0.07,"horizonYears":40,"fundingAccountAnnualRate":0.03,"oneTimeFunds":[{"name":"Cover highest insurance deductible","amount":500}],"useOneTimeFunds":true,"goals":[{"name":"Cover highest insurance deductible","target":2500,"startingBalance":0,"categories":[{"name":"Dining out","monthlyAmount":400,"divertPercent":50,"guiltFree":true},{"name":"Vacations","monthlyAmount":300},{"name":"Car maintenance","monthlyAmount":30},{"name":"Monthly budget surplus","monthlyAmount":200,"guiltFree":true},{"name":"Employer Matched Retirement","monthlyAmount":500,"investment":true,"employerMatch":250},{"name":"Minimum payment for goal \"High-interest debt: CC1\"","monthlyAmount":130,"divertPercent":0,"debtMinimumPayment":true},{"name":"Minimum payment for goal \"High-interest debt: CC2\"","monthlyAmount":200,"divertPercent":0,"debtMinimumPayment":true}]},{"name":"Maximize Employer Match on Retirement Account","target":0,"startingBalance":0,"categories":[{"name":"Employer Matched Retirement","monthlyAmount":500,"investment":true,"employerMatch":250,"enabled":false},{"name":"Minimum payment for goal \"High-interest debt: CC1\"","monthlyAmount":130,"divertPercent":0,"debtMinimumPayment":true},{"name":"Minimum payment for goal \"High-interest debt: CC2\"","monthlyAmount":200,"divertPercent":0,"debtMinimumPayment":true}]},{"name":"High-interest debt: CC1","target":5000,"startingBalance":0,"debt":{"annualRate":0.1999,"minimumPayment":130},"categories":[{"name":"Dining out","monthlyAmount":400,"divertPercent":50,"guiltFree":true},{"name":"Vacations","monthlyAmount":300},{"name":"Car maintenance","monthlyAmount":30},{"name":"Monthly budget surplus","monthlyAmount":200,"guiltFree":true},{"name":"Employer Matched Retirement","monthlyAmount":500,"investment":true,"employerMatch":250,"enabled":false},{"name":"Minimum payment for goal \"High-interest debt: CC1\"","monthlyAmount":130,"divertPercent":100,"debtMinimumPayment":true},{"name":"Minimum payment for goal \"High-interest debt: CC2\"","monthlyAmount":200,"divertPercent":0,"debtMinimumPayment":true}]},{"name":"High-interest debt: CC2","target":7500,"startingBalance":0,"debt":{"annualRate":0.1999,"minimumPayment":200},"categories":[{"name":"Dining out","monthlyAmount":400,"divertPercent":50,"guiltFree":true},{"name":"Vacations","monthlyAmount":300},{"name":"Car maintenance","monthlyAmount":30},{"name":"Monthly budget surplus","monthlyAmount":200,"guiltFree":true},{"name":"Employer Matched Retirement","monthlyAmount":500,"investment":true,"employerMatch":250,"enabled":false},{"name":"Minimum payment for goal \"High-interest debt: CC1\"","monthlyAmount":130,"divertPercent":100,"debtMinimumPayment":true},{"name":"Minimum payment for goal \"High-interest debt: CC2\"","monthlyAmount":200,"divertPercent":100,"debtMinimumPayment":true}]},{"name":"Build emergency fund (additional savings)","target":15500,"startingBalance":0,"categories":[{"name":"Dining out","monthlyAmount":400,"divertPercent":50,"guiltFree":true},{"name":"Vacations","monthlyAmount":300},{"name":"Car maintenance","monthlyAmount":30},{"name":"Monthly budget surplus","monthlyAmount":200,"guiltFree":true},{"name":"Employer Matched Retirement","monthlyAmount":500,"investment":true,"employerMatch":250,"enabled":false},{"name":"Minimum payment for goal \"High-interest debt: CC1\"","monthlyAmount":130,"divertPercent":100,"debtMinimumPayment":true},{"name":"Minimum payment for goal \"High-interest debt: CC2\"","monthlyAmount":200,"divertPercent":100,"debtMinimumPayment":true}]}]},"exampleName":"funding-goal.example"}</script>
+<script id="funding-goal-data" type="application/json">{"example":{"startMonth":"2027-01","investmentAnnualReturn":0.07,"horizonYears":40,"fundingAccountAnnualRate":0.03,"oneTimeFunds":[{"name":"Cover highest insurance deductible","amount":500}],"useOneTimeFunds":true,"goals":[{"name":"Cover highest insurance deductible","target":2500,"categories":[{"name":"Dining out","monthlyAmount":400,"divertPercent":50,"guiltFree":true},{"name":"Vacations","monthlyAmount":300},{"name":"Car maintenance","monthlyAmount":30},{"name":"Monthly budget surplus","monthlyAmount":200,"guiltFree":true},{"name":"Employer Matched Retirement","monthlyAmount":500,"investment":true,"employerMatch":250},{"name":"Minimum payment for goal \"High-interest debt: CC1\"","monthlyAmount":130,"divertPercent":0,"debtMinimumPayment":true},{"name":"Minimum payment for goal \"High-interest debt: CC2\"","monthlyAmount":200,"divertPercent":0,"debtMinimumPayment":true}]},{"name":"Maximize Employer Match on Retirement Account","target":0,"categories":[{"name":"Employer Matched Retirement","monthlyAmount":500,"investment":true,"employerMatch":250,"enabled":false},{"name":"Minimum payment for goal \"High-interest debt: CC1\"","monthlyAmount":130,"divertPercent":0,"debtMinimumPayment":true},{"name":"Minimum payment for goal \"High-interest debt: CC2\"","monthlyAmount":200,"divertPercent":0,"debtMinimumPayment":true}]},{"name":"High-interest debt: CC1","target":5000,"debt":{"annualRate":0.1999,"minimumPayment":130},"categories":[{"name":"Dining out","monthlyAmount":400,"divertPercent":50,"guiltFree":true},{"name":"Vacations","monthlyAmount":300},{"name":"Car maintenance","monthlyAmount":30},{"name":"Monthly budget surplus","monthlyAmount":200,"guiltFree":true},{"name":"Employer Matched Retirement","monthlyAmount":500,"investment":true,"employerMatch":250,"enabled":false},{"name":"Minimum payment for goal \"High-interest debt: CC1\"","monthlyAmount":130,"divertPercent":100,"debtMinimumPayment":true},{"name":"Minimum payment for goal \"High-interest debt: CC2\"","monthlyAmount":200,"divertPercent":0,"debtMinimumPayment":true}]},{"name":"High-interest debt: CC2","target":7500,"debt":{"annualRate":0.1999,"minimumPayment":200},"categories":[{"name":"Dining out","monthlyAmount":400,"divertPercent":50,"guiltFree":true},{"name":"Vacations","monthlyAmount":300},{"name":"Car maintenance","monthlyAmount":30},{"name":"Monthly budget surplus","monthlyAmount":200,"guiltFree":true},{"name":"Employer Matched Retirement","monthlyAmount":500,"investment":true,"employerMatch":250,"enabled":false},{"name":"Minimum payment for goal \"High-interest debt: CC1\"","monthlyAmount":130,"divertPercent":100,"debtMinimumPayment":true},{"name":"Minimum payment for goal \"High-interest debt: CC2\"","monthlyAmount":200,"divertPercent":100,"debtMinimumPayment":true}]},{"name":"Build emergency fund (additional savings)","target":15500,"categories":[{"name":"Dining out","monthlyAmount":400,"divertPercent":50,"guiltFree":true},{"name":"Vacations","monthlyAmount":300},{"name":"Car maintenance","monthlyAmount":30},{"name":"Monthly budget surplus","monthlyAmount":200,"guiltFree":true},{"name":"Employer Matched Retirement","monthlyAmount":500,"investment":true,"employerMatch":250,"enabled":false},{"name":"Minimum payment for goal \"High-interest debt: CC1\"","monthlyAmount":130,"divertPercent":100,"debtMinimumPayment":true},{"name":"Minimum payment for goal \"High-interest debt: CC2\"","monthlyAmount":200,"divertPercent":100,"debtMinimumPayment":true}]}]},"exampleName":"funding-goal.example"}</script>
 <script>!/**
  * Highcharts JS v12.6.0 (2026-04-13)
  * @module highcharts/highcharts
@@ -513,7 +518,6 @@ function normalizeConfig(raw) {
     const rawGoals = raw.goals ?? [{
             name: "Goal",
             target: raw.target,
-            startingBalance: raw.startingBalance,
             dueMonth: raw.dueMonth,
             debt: raw.debt,
             categories: raw.categories,
@@ -530,7 +534,6 @@ function normalizeConfig(raw) {
         goals: rawGoals.map((goal, index) => ({
             name: goal?.name?.trim() || `Goal ${index + 1}`,
             target: goal?.target,
-            startingBalance: goal?.startingBalance ?? 0,
             dueMonth: goal?.dueMonth,
             debt: goal?.debt,
             categories: [...(goal?.categories ?? [])],
@@ -554,7 +557,6 @@ function normalizeConfig(raw) {
     }
     for (const goal of config.goals) {
         nonNegative(goal.target, `${goal.name}.target`);
-        nonNegative(goal.startingBalance, `${goal.name}.startingBalance`);
         if (goal.dueMonth !== undefined && !MONTH_PATTERN.test(goal.dueMonth))
             fail(`${goal.name}.dueMonth must use YYYY-MM`);
         if (goal.debt !== undefined) {
@@ -814,7 +816,7 @@ function simulateFundingGoal(raw) {
         const startMonth = addMonths(config.startMonth, offset);
         const carriedIn = carry;
         const oneTimeFunds = index === 0 && config.useOneTimeFunds ? config.oneTimeFunds.filter((f) => f.enabled !== false).reduce((sum, f) => sum + f.amount, 0) : 0;
-        const startingBalance = goal.startingBalance + carriedIn + oneTimeFunds;
+        const startingBalance = carriedIn + oneTimeFunds;
         const divertAll = index < config.goals.length - 1;
         const rate = config.fundingAccountAnnualRate;
         const debt = goal.debt && goal.debt.enabled !== false ? debtWhileWaiting(goal, offset) : undefined;
@@ -928,6 +930,8 @@ return module.exports; })();</script>
     let selectedGoalIndex = 0;
     const mobileGoals = window.matchMedia("(max-width: 700px)");
     const goalViews = new Map();
+    const warningTooltip = byId("category-warning-tooltip");
+    let warningAnchor = null;
     const clone = (value) => JSON.parse(JSON.stringify(value));
     const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
     const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -961,14 +965,21 @@ return module.exports; })();</script>
             return "already funded";
         return `funded in ${formatMonth(projection.completionMonth)} (${projection.months} ${projection.months === 1 ? "month" : "months"})`;
     }
+    function stripStartingBalances(config) {
+        const clean = clone(config);
+        delete clean.startingBalance;
+        clean.goals?.forEach((goal) => { delete goal.startingBalance; });
+        return clean;
+    }
     // Always edit the multi-goal form, even if the file uses the single-goal shorthand.
     function toGoalsForm(config) {
         if (!config || typeof config !== "object" || Array.isArray(config))
             throw new Error("the file must contain a JSON object");
-        if (config.goals)
-            return shareCategoryProperties(clone(config));
-        const { target, startingBalance, dueMonth, debt, categories, ...rest } = clone(config);
-        return { ...rest, goals: [{ name: "Goal", target: target, startingBalance, dueMonth, debt, categories: categories ?? [] }] };
+        const clean = stripStartingBalances(config);
+        if (clean.goals)
+            return shareCategoryProperties(clean);
+        const { target, dueMonth, debt, categories, ...rest } = clean;
+        return { ...rest, goals: [{ name: "Goal", target: target, dueMonth, debt, categories: categories ?? [] }] };
     }
     // Like the model, use the first goal's monthly amount for each category and mark guilt-free categories in every goal,
     // so the editor matches the results.
@@ -993,8 +1004,8 @@ return module.exports; })();</script>
     }
     const saved = loadSaved();
     let planName = saved?.name ?? data.exampleName;
-    let original = saved?.original ?? toGoalsForm(data.example);
-    let state = saved?.config ?? clone(original);
+    let original = saved ? stripStartingBalances(saved.original) : toGoalsForm(data.example);
+    let state = saved ? stripStartingBalances(saved.config) : clone(original);
     // True when there are edits that haven't been downloaded since the plan was opened.
     let dirty = saved?.dirty ?? false;
     const goals = () => state.goals;
@@ -1467,13 +1478,15 @@ return module.exports; })();</script>
                 displayName = c.name.slice('Minimum payment for goal "'.length, -1);
             }
             // Don't show edit/delete buttons for minimum payment table, but keep spacing
-            const actionsColumn = isMinPaymentTable ? '<td role="cell"></td>' : `<td role="cell"><div class="category-actions"><button type="button" class="secondary" data-action="edit-category" ${at} aria-label="Edit ${esc(c.name)} settings" title="Edit ${esc(c.name)} settings" aria-haspopup="dialog" ${editDisabled}>${managerIcon(managerIcons.edit)}</button><button type="button" class="secondary remove-goal" data-action="remove" ${at} ${removeDisabled} aria-label="Remove ${esc(c.name)} from this goal" title="Remove ${esc(c.name)} from this goal">${managerIcon(managerIcons.remove)}</button></div></td>`;
+            const warning = `<button type="button" class="category-warning" data-warning="${index}-${origIndex}" aria-label="Category not diverted to this goal" aria-describedby="category-warning-tooltip" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 9v5m0 3h.01" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+            const actions = isMinPaymentTable ? "" : `<button type="button" class="secondary" data-action="edit-category" ${at} aria-label="Edit ${esc(c.name)} settings" title="Edit ${esc(c.name)} settings" aria-haspopup="dialog" ${editDisabled}>${managerIcon(managerIcons.edit)}</button><button type="button" class="secondary remove-goal" data-action="remove" ${at} ${removeDisabled} aria-label="Remove ${esc(c.name)} from this goal" title="Remove ${esc(c.name)} from this goal">${managerIcon(managerIcons.remove)}</button>`;
+            const actionsColumn = `<td role="cell"><div class="category-actions">${actions}</div></td>`;
             return `<tr role="row" data-category-row class="${model.isEnabled(c) ? "" : "disabled"}">
 				<td role="cell"><input type="checkbox" data-action="toggle" ${at} ${model.isEnabled(c) ? "checked" : ""} ${checkboxDisabled} aria-label="Divert ${esc(c.name)} to goal"></td>
 				<td role="cell">${esc(displayName)}<div class="tag">${type}</div></td>
 				<td role="cell" class="num" data-label="Monthly"><span>${money(c.monthlyAmount)}</span></td>
 				<td role="cell" class="num" data-label="Divert %">${num("divertPercent", c.divertPercent, "1", "percent diverted", `max="100" placeholder="100"${divertFieldDisabled ? " disabled" : ""}`)}</td>
-				<td role="cell" class="num" data-label="Diverted / mo"><span data-diverted="${index}-${origIndex}"></span></td>
+				<td role="cell" class="num" data-label="Diverted / mo"><div class="category-diverted">${warning}<span data-diverted="${index}-${origIndex}"></span></div></td>
 				${actionsColumn}
 			</tr>`;
         });
@@ -1513,7 +1526,6 @@ return module.exports; })();</script>
 			</div>
 			</div>
 			<div class="goal-view" data-view-panel="categories">
-			<p class="muted category-help">Category settings are shared across goals and can be edited from any goal.</p>
 			<div class="scroll" role="region" aria-label="Goal categories" tabindex="0"><table class="categories" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" class="divert-to-goal">Divert to goal</th><th role="columnheader">Category</th><th role="columnheader" class="num">Monthly</th><th role="columnheader" class="num">Divert %</th><th role="columnheader" class="num">Diverted / mo</th><th role="columnheader"></th></tr></thead>
 			<tbody role="rowgroup">${regularRows.join("") || `<tr role="row"><td role="cell" colspan="6" class="muted">No categories. Add one below.</td></tr>`}</tbody>
 			<tfoot role="rowgroup"><tr role="row"><td role="cell"></td><td role="cell" colspan="3"><strong>Total enabled</strong></td><td role="cell" class="num"><strong data-total="${index}"></strong></td><td role="cell"></td></tr></tfoot></table></div>
@@ -1526,7 +1538,6 @@ return module.exports; })();</script>
 			</div>
 			<div class="goal-view" data-view-panel="progress" role="region" aria-label="Goal progress" tabindex="0">
 			<ul class="status" data-part="status" ${g}></ul>
-			<p class="muted" data-part="unused" ${g}></p>
 			</div>
 			<div class="goal-view" data-view-panel="schedule" data-part="schedule" ${g}></div>
 		</article>`;
@@ -1536,23 +1547,50 @@ return module.exports; })();</script>
         if (!d || !g.startMonth)
             return "";
         if (d.requiredMonthly === null)
-            return `<li class="bad">Deadline missed: this goal only starts after its due month (${esc(d.dueMonth)}).</li>`;
-        const need = `Needs ${money(d.requiredMonthly)}/month over ${duration(d.monthsAvailable)}; enabled categories provide ${money(d.plannedMonthly)}/month.`;
+            return `<div class="bad">Deadline missed: this goal only starts after its due month (${esc(d.dueMonth)}).</div>`;
         if (d.met) {
             const spare = model.monthIndex(d.dueMonth) - model.monthIndex(g.withInvestments.completionMonth);
-            return `<li class="good">Deadline met${spare > 0 ? `, ${duration(spare)} early` : ", in the due month"}. ${need}</li>`;
+            return `<div class="good">Deadline met${spare > 0 ? `, ${duration(spare)} early` : ", in the due month"}.</div>`;
         }
         const late = g.withInvestments ? ` by ${duration(model.monthIndex(g.withInvestments.completionMonth) - model.monthIndex(d.dueMonth))}` : "";
-        return `<li class="bad">Deadline missed${late}. ${need} <strong>${money(d.extraMonthly ?? 0)}/month more</strong> is needed.</li>`;
+        return `<div class="bad">Deadline missed${late}. <strong>${money(d.extraMonthly ?? 0)}/month more</strong> needed.</div>`;
     }
-    const startOf = (g) => g.goal.startingBalance + g.carriedIn + g.oneTimeFunds;
+    const startOf = (g) => g.carriedIn + g.oneTimeFunds;
     function renderGoalResults(result, openSchedules) {
+        const usedEarlier = new Set();
+        const earlierDiverted = new Map();
         goals().forEach((goal, index) => {
             goal.categories.forEach((c, j) => {
                 const cell = document.querySelector(`[data-diverted="${index}-${j}"]`);
                 if (cell)
                     cell.textContent = money(model.diverted(c));
+                const warning = document.querySelector(`[data-warning="${index}-${j}"]`);
+                if (warning) {
+                    warning.hidden = goal.target === 0 || (c.investment && c.retirement !== false) || !usedEarlier.has(c.name) ||
+                        (model.isEnabled(c) && model.diverted(c) > 0);
+                    const amounts = earlierDiverted.get(c.name);
+                    const monthly = amounts && (money(amounts.min) === money(amounts.max)
+                        ? money(amounts.min) : `${money(amounts.min)} to ${money(amounts.max)}`);
+                    warning.dataset.warningMessage = monthly
+                        ? `You diverted ${monthly} per month from this category for earlier goals. Consider continuing that contribution toward this goal.`
+                        : "This category is selected for an earlier goal. Consider diverting it to this goal too.";
+                    if (warning === warningAnchor && !warning.hidden)
+                        warningTooltip.textContent = warning.dataset.warningMessage;
+                }
             });
+            goal.categories.filter((c) => model.isEnabled(c) && model.diverted(c) > 0).forEach((c) => usedEarlier.add(c.name));
+            const previous = result?.goals[index];
+            if (previous?.withInvestments && previous.withInvestments.months > 0) {
+                previous.goal.categories.filter(model.isEnabled).forEach((c) => {
+                    const amount = model.diverted(c);
+                    if (amount <= 0)
+                        return;
+                    const range = earlierDiverted.get(c.name);
+                    earlierDiverted.set(c.name, range
+                        ? { min: Math.min(range.min, amount), max: Math.max(range.max, amount) }
+                        : { min: amount, max: amount });
+                });
+            }
             // Calculate total for regular categories only (not minimum payment)
             const regularCategories = goal.categories.filter(c => !c.debtMinimumPayment && model.isEnabled(c));
             const total = document.querySelector(`[data-total="${index}"]`);
@@ -1570,50 +1608,31 @@ return module.exports; })();</script>
         result.goals.forEach((g, index) => {
             const sections = {
                 funding: [],
-                target: [],
-                strategy: [],
                 timeline: [],
-                impact: [],
             };
-            if (!g.startMonth || !g.withInvestments) {
-                const source = index === 0 ? "from one-time funds (see settings)" : "left over from previous goal";
-                const details = !g.startMonth ? ` (${source})` : g.goal.startingBalance > 0
-                    ? ` (${money(g.goal.startingBalance)} starting balance; ${money(index === 0 ? g.oneTimeFunds : g.carriedIn)} ${source})`
-                    : ` ${source}`;
-                sections.funding.push(`<li>Funds available: <strong>${g.startMonth ? money(startOf(g)) : "—"}</strong>${details}</li>`);
-                if (g.startMonth) {
-                    const after = index > 0 ? ` (after ${esc(result.goals[index - 1].goal.name)} is funded)` : "";
-                    sections.funding.push(`<li>Starts: ${esc(formatMonth(g.startMonth))}${after}</li>`);
-                }
-            }
             if (!g.startMonth) {
-                sections.funding.push(`<li class="muted">Waiting: an earlier goal can't be reached</li>`);
+                sections.funding.push(`<li>Waiting: an earlier goal can't be reached</li>`);
             }
             else {
                 const totalDebtPaid = g.debtAtStart !== undefined && g.withInvestments
                     ? g.goal.target + (g.debtInterestWhileWaiting ?? 0) + g.withInvestments.rows.reduce((sum, row) => sum + row.interest, 0)
                     : undefined;
-                if (g.debtAtStart !== undefined) {
-                    if (!g.withInvestments) {
-                        const remaining = Math.max(0, g.debtAtStart - startOf(g));
-                        sections.target.push(`<li>Debt remaining: <strong>${money(remaining)}</strong></li>`);
-                        sections.target.push(`<li>Initial debt: <strong>${money(g.goal.target)}</strong></li>`);
-                    }
-                }
                 const selected = g.goal.categories.filter(model.isEnabled).length;
                 const totalDiverted = g.goal.categories.filter(model.isEnabled).reduce((sum, c) => sum + model.diverted(c), 0);
                 const guiltFree = model.sumAmounts(g.guiltFree);
-                if (g.withInvestments) {
-                    const immediate = g.withInvestments.months === 0;
+                {
+                    const immediate = g.withInvestments?.months === 0;
                     const noTarget = g.goal.target === 0;
                     const paidWhileWaiting = g.debtAtStart === 0 && !noTarget;
-                    const immediateStatus = noTarget ? "No funding target set" : paidWhileWaiting ? "Paid while waiting" : "Funded at start";
+                    const immediateStatus = noTarget ? "No funding target set" : paidWhileWaiting ? "Paid while waiting"
+                        : g.oneTimeFunds > 0 ? "Funded by one-time funds"
+                            : g.carriedIn > 0 ? "Funded by leftover from previous goal"
+                                : "Funded at start";
                     const hasInvestmentCategories = g.goal.categories.some((c) => c.investment && model.isEnabled(c));
-                    const withoutInvestmentsInfo = immediate || !hasInvestmentCategories || g.withoutInvestments === g.withInvestments
+                    const withoutInvestmentsInfo = !g.withInvestments || immediate || !hasInvestmentCategories || g.withoutInvestments === g.withInvestments
                         ? null
                         : g.withoutInvestments ? `Without using investments, it will take ${g.withoutInvestments.months - g.withInvestments.months} more ${g.withoutInvestments.months - g.withInvestments.months === 1 ? "month" : "months"}` : "Without using investments, this goal is not reachable";
                     const sources = [
-                        { name: "Starting balance", amount: g.goal.startingBalance },
                         { name: "One-time funds", amount: g.oneTimeFunds },
                         { name: "From previous goal", amount: g.carriedIn },
                     ].filter((source) => source.amount > 0);
@@ -1621,11 +1640,11 @@ return module.exports; })();</script>
                         ? sources.map((source) => `${source.name}: ${money(source.amount)}`).join("; ")
                         : sources[0]?.name ?? (index === 0 ? "One-time funds" : "From previous goal");
                     const finalGoal = index === result.goals.length - 1;
-                    const lastRow = g.withInvestments.rows[g.withInvestments.rows.length - 1];
+                    const lastRow = g.withInvestments?.rows[g.withInvestments.rows.length - 1];
                     const notDiverted = finalGoal && lastRow
                         ? Math.max(0, totalDiverted - lastRow.fromSpending - lastRow.fromInvestments)
                         : 0;
-                    const remainingFunds = finalGoal
+                    const remainingFunds = finalGoal && g.withInvestments
                         ? Math.max(0, g.debtAtStart !== undefined
                             ? immediate ? startOf(g) - g.debtAtStart : 0
                             : (lastRow?.balance ?? startOf(g)) - g.goal.target)
@@ -1636,6 +1655,12 @@ return module.exports; })();</script>
                             ...(remainingFunds >= 0.005 ? [`${money(remainingFunds)} left to redistribute`] : []),
                         ]
                         : g.carriedOut >= 0.005 ? [`${money(g.carriedOut)} for next`] : [];
+                    const deadline = g.deadline;
+                    const unreachableMessage = !deadline || g.debtAtStart !== undefined
+                        ? `Cannot be reached with the ${selected} selected ${selected === 1 ? "category" : "categories"}`
+                        : deadline.requiredMonthly === null
+                            ? `Cannot be reached; goal starts after its deadline (${esc(deadline.dueMonth)}).`
+                            : `Cannot be reached; <strong>${money(deadline.extraMonthly ?? 0)}/month more</strong> needed to meet the deadline.`;
                     // Build visual timeline with strategy info above and below arrow
                     const timelineHTML = `
 						<div class="timeline-visual${carryLines.length ? " has-carry" : ""}${carryLines.length > 1 ? " has-carry-detail" : ""}">
@@ -1647,20 +1672,21 @@ return module.exports; })();</script>
 								<div class="timeline-source">${startSources}</div>
 							</div>
 							<div class="timeline-middle">
-								${immediate ? `<div class="timeline-above-arrow muted">${immediateStatus}</div>` : selected > 0 ? `<div class="timeline-above-arrow"><strong>${money(totalDiverted)}</strong> a month from <strong>${selected}</strong> ${selected === 1 ? "category" : "categories"}, for <strong>${g.withInvestments.months}</strong> ${g.withInvestments.months === 1 ? "month" : "months"}</div>` : `<div class="timeline-above-arrow muted">No categories selected</div>`}
+								${!g.withInvestments ? `<div class="timeline-above-arrow bad">${unreachableMessage}</div>` : immediate ? `<div class="timeline-above-arrow muted">${immediateStatus}</div>` : totalDiverted === 0 ? `<div class="timeline-above-arrow">Funded by interest alone in <strong>${g.withInvestments.months}</strong> ${g.withInvestments.months === 1 ? "month" : "months"}</div>` : `<div class="timeline-above-arrow"><strong>${totalDiverted < 0.005 ? "Less than $0.01" : money(totalDiverted)}</strong> a month from <strong>${selected}</strong> ${selected === 1 ? "category" : "categories"}, for <strong>${g.withInvestments.months}</strong> ${g.withInvestments.months === 1 ? "month" : "months"}</div>`}
 								<div class="timeline-arrow"></div>
 								<div class="timeline-below-arrow">
 									${withoutInvestmentsInfo ? `<div class="muted">${withoutInvestmentsInfo}</div>` : ""}
 									${!immediate && guiltFree > 0 ? `<div class="good">Extra <strong>${money(guiltFree)}/mo</strong> available for guilt-free spending</div>` : ""}
+									${g.withInvestments || g.debtAtStart !== undefined ? renderDeadline(g) : ""}
 								</div>
 							</div>
 							<div class="timeline-end-wrap">
 								<div class="timeline-box timeline-end">
-									<div class="timeline-label">${noTarget ? "Target" : "Complete"}</div>
-									<div class="timeline-date">${immediate && (noTarget || paidWhileWaiting) ? immediateStatus : esc(formatMonth(immediate ? g.startMonth : g.withInvestments.completionMonth))}</div>
+									<div class="timeline-label">${!g.withInvestments ? g.debtAtStart !== undefined ? "Debt" : "Target" : noTarget ? "Target" : "Complete"}</div>
+									<div class="timeline-date">${!g.withInvestments ? "Not reachable" : immediate && (noTarget || paidWhileWaiting) ? immediateStatus : esc(formatMonth(immediate ? g.startMonth : g.withInvestments.completionMonth))}</div>
 									<div class="timeline-divider"></div>
-									<div class="timeline-amount">${money(totalDebtPaid ?? g.goal.target)}</div>
-									${totalDebtPaid !== undefined ? `<div class="timeline-source">Total paid to service debt</div>` : !g.carriedOut && !noTarget ? `<div class="timeline-source">Saved</div>` : ""}
+									<div class="timeline-amount">${money(!g.withInvestments && g.debtAtStart !== undefined ? Math.max(0, g.debtAtStart - startOf(g)) : totalDebtPaid ?? g.goal.target)}</div>
+									${!g.withInvestments ? g.debtAtStart !== undefined ? `<div class="timeline-source">Debt remaining at start</div>` : "" : totalDebtPaid !== undefined ? `<div class="timeline-source">Total paid to service debt</div>` : !noTarget ? `<div class="timeline-source">Saved</div>` : ""}
 								</div>
 								${carryLines.length ? `<div class="timeline-carry">${carryLines.map((line) => `<div>${line}</div>`).join("")}</div>` : ""}
 							</div>
@@ -1668,44 +1694,11 @@ return module.exports; })();</script>
 					`;
                     sections.timeline.push(`<li class="timeline-item">${timelineHTML}</li>`);
                 }
-                else if (!g.withInvestments) {
-                    sections.strategy.push(`<li class="bad">Cannot be reached with the ${selected} selected ${selected === 1 ? "category" : "categories"}</li>`);
-                }
-                if (g.withInvestments?.months === 0 && g.goal.target !== 0) {
-                    if (g.debtAtStart === 0) {
-                        sections.funding.push(`<li class="muted">Debt paid while waiting; no funding needed</li>`);
-                    }
-                    else if (g.debtAtStart !== undefined) {
-                        sections.funding.push(`<li class="muted">Debt paid at start; no monthly funding needed</li>`);
-                    }
-                    else if (totalDiverted === 0 && selected > 0) {
-                        sections.strategy.push(`<li class="muted">Divert % is 0 on all categories</li>`);
-                    }
-                    else {
-                        const source = g.oneTimeFunds > 0 && g.carriedIn > 0 ? "one-time funds and previous goal"
-                            : g.oneTimeFunds > 0 ? "one-time funds" : g.carriedIn > 0 ? "previous goal" : "starting balance";
-                        sections.funding.push(`<li class="muted">Funded by ${source}</li>`);
-                    }
-                }
-                sections.timeline.push(renderDeadline(g));
-                if (guiltFree > 0 && !g.withInvestments)
-                    sections.impact.push(`<li class="good">Extra <strong>${money(guiltFree)}/mo</strong> available for guilt-free spending</li>`);
-                if (g.carriedOut > 0 && !g.withInvestments)
-                    sections.impact.push(`<li><strong>${money(g.carriedOut)}</strong> left over for next goal</li>`);
             }
             const status = Object.entries(sections).flatMap(([sectionName, items]) => items.length > 0 ? [`<li class="section-header">${sectionName.charAt(0).toUpperCase() + sectionName.slice(1)}</li>`, ...items] : []);
             const statusEl = part("status", index);
             if (statusEl)
                 statusEl.innerHTML = `<ul>${status.join("")}</ul>`;
-            const unusedEl = part("unused", index);
-            if (unusedEl) {
-                // Guilt-free categories that are turned off are reported in the guilt-free status line instead.
-                const unused = g.unusedFromPrevious.filter((c) => !c.guiltFree);
-                unusedEl.innerHTML = index > 0 && unused.length > 0
-                    ? `Not used from ${esc(result.goals[index - 1].goal.name)} (back to its normal budget): ${unused.map((c) => `${esc(c.name)} (${money(model.diverted(c))}/month)`).join(", ")}`
-                    : "";
-                unusedEl.hidden = !unusedEl.innerHTML;
-            }
             const scheduleEl = part("schedule", index);
             if (scheduleEl) {
                 const rows = g.withInvestments?.rows ?? [];
@@ -1879,8 +1872,10 @@ return module.exports; })();</script>
             byId("error").hidden = false;
             byId("error").textContent = errorMessage(error);
         }
-        if (rebuildEditors)
+        if (rebuildEditors) {
+            hideWarningTooltip();
             renderGoals();
+        }
         if (rebuildEditors && !byId("goal-manager").hidden) {
             if (goalDrag)
                 finishGoalDrag(false);
@@ -1888,6 +1883,8 @@ return module.exports; })();</script>
                 renderGoalManager();
         }
         renderGoalResults(result, openSchedules);
+        if (warningAnchor?.hidden)
+            hideWarningTooltip();
         syncScheduleDisclosures();
         syncGoalViews();
         if (result) {
@@ -2163,6 +2160,59 @@ return module.exports; })();</script>
     byId("one-time").addEventListener("input", (event) => event.target.setCustomValidity?.(""));
     byId("one-time").addEventListener("click", onOneTimeClick);
     byId("settings").addEventListener("input", (event) => event.target.setCustomValidity(""));
+    function hideWarningTooltip() {
+        warningTooltip.hidden = true;
+        warningAnchor = null;
+    }
+    function showWarningTooltip(anchor) {
+        if (anchor.hidden)
+            return;
+        warningAnchor = anchor;
+        warningTooltip.textContent = anchor.dataset.warningMessage ?? "";
+        warningTooltip.hidden = false;
+        const rect = anchor.getBoundingClientRect();
+        const tooltipRect = warningTooltip.getBoundingClientRect();
+        const left = Math.max(8, Math.min(rect.left + (rect.width - tooltipRect.width) / 2, window.innerWidth - tooltipRect.width - 8));
+        const below = rect.bottom + 8;
+        const top = below + tooltipRect.height <= window.innerHeight - 8 ? below : Math.max(8, rect.top - tooltipRect.height - 8);
+        warningTooltip.style.left = `${left}px`;
+        warningTooltip.style.top = `${top}px`;
+    }
+    const warningTarget = (target) => target instanceof Element ? target.closest(".category-warning") : null;
+    byId("goals").addEventListener("pointerover", (event) => {
+        const anchor = warningTarget(event.target);
+        if (anchor)
+            showWarningTooltip(anchor);
+    });
+    byId("goals").addEventListener("pointerout", (event) => {
+        const anchor = warningTarget(event.target);
+        if (anchor && anchor === warningAnchor && !(event.relatedTarget instanceof Node && anchor.contains(event.relatedTarget)) && document.activeElement !== anchor)
+            hideWarningTooltip();
+    });
+    byId("goals").addEventListener("focusin", (event) => {
+        const anchor = warningTarget(event.target);
+        if (anchor)
+            showWarningTooltip(anchor);
+    });
+    byId("goals").addEventListener("focusout", (event) => {
+        if (warningTarget(event.target) === warningAnchor)
+            hideWarningTooltip();
+    });
+    byId("goals").addEventListener("click", (event) => {
+        const anchor = warningTarget(event.target);
+        if (anchor)
+            showWarningTooltip(anchor);
+    });
+    document.addEventListener("pointerdown", (event) => {
+        if (warningAnchor && warningTarget(event.target) !== warningAnchor)
+            hideWarningTooltip();
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && warningAnchor)
+            hideWarningTooltip();
+    });
+    document.addEventListener("scroll", hideWarningTooltip, true);
+    window.addEventListener("resize", hideWarningTooltip);
     byId("goals").addEventListener("change", onGoalsChange);
     byId("goals").addEventListener("click", onGoalsClick);
     byId("goals").addEventListener("input", (event) => {

@@ -958,6 +958,7 @@ return module.exports; })();</script>
             parts.push(`${rest} month${rest === 1 ? "" : "s"}`);
         return parts.join(", ");
     }
+    const impactHorizonMonths = (impact) => Math.max(Math.round(impact.horizonYears * 12), ...impact.paused.map((entry) => entry.offset + 1));
     function describeProjection(projection) {
         if (!projection)
             return "not reachable";
@@ -1566,14 +1567,31 @@ return module.exports; })();</script>
                     cell.textContent = money(model.diverted(c));
                 const warning = document.querySelector(`[data-warning="${index}-${j}"]`);
                 if (warning) {
-                    warning.hidden = goal.target === 0 || (c.investment && c.retirement !== false) || !usedEarlier.has(c.name) ||
-                        (model.isEnabled(c) && model.diverted(c) > 0);
+                    const diverting = model.isEnabled(c) && model.diverted(c) > 0;
+                    const investmentWarning = !!c.investment && diverting;
+                    const unusedWarning = !(c.investment && c.retirement !== false) && usedEarlier.has(c.name) && !diverting;
+                    warning.hidden = goal.target === 0 || (!investmentWarning && !unusedWarning);
+                    warning.setAttribute("aria-label", investmentWarning ? "Investment diversion impact" : "Category not diverted to this goal");
                     const amounts = earlierDiverted.get(c.name);
                     const monthly = amounts && (money(amounts.min) === money(amounts.max)
                         ? money(amounts.min) : `${money(amounts.min)} to ${money(amounts.max)}`);
-                    warning.dataset.warningMessage = monthly
-                        ? `You diverted ${monthly} per month from this category for earlier goals. Consider continuing that contribution toward this goal.`
-                        : "This category is selected for an earlier goal. Consider diverting it to this goal too.";
+                    if (investmentWarning) {
+                        const projection = result?.goals[index]?.withInvestments;
+                        const impact = result?.investmentImpacts.find((item) => item.name === c.name && item.monthsPaused > 0);
+                        const pausedHere = projection?.rows.some((row) => row.missed.some((item) => item.name === c.name && item.contribution + item.match > 0));
+                        const currentGoal = !result ? "Investment impact is unavailable until the plan is valid. "
+                            : !projection ? "This goal's investment impact cannot be projected because it is unreachable or waiting. "
+                                : !pausedHere ? "This goal does not pause this investment. " : "";
+                        const impactMessage = impact
+                            ? `Across all goals, this investment is projected to be ${money(impact.valueAtHorizon)} lower in ${duration(impactHorizonMonths(impact))} from the plan start. See Effect on retirement for details.`
+                            : projection ? "No investment contributions from this category are projected to be paused in the plan." : "";
+                        warning.dataset.warningMessage = currentGoal + impactMessage;
+                    }
+                    else {
+                        warning.dataset.warningMessage = monthly
+                            ? `You diverted ${monthly} per month from this category for earlier goals. Consider continuing that contribution toward this goal.`
+                            : "This category is selected for an earlier goal. Consider diverting it to this goal too.";
+                    }
                     if (warning === warningAnchor && !warning.hidden)
                         warningTooltip.textContent = warning.dataset.warningMessage;
                 }
@@ -1784,7 +1802,7 @@ return module.exports; })();</script>
         const retirement = active.filter((i) => i.retirement);
         const other = active.filter((i) => !i.retirement);
         const total = (items, key) => items.reduce((sum, i) => sum + i[key], 0);
-        const horizons = active.map((i) => Math.max(Math.round(i.horizonYears * 12), ...i.paused.map((e) => e.offset + 1)));
+        const horizons = active.map(impactHorizonMonths);
         const firstHorizon = Math.min(...horizons);
         const lastHorizon = Math.max(...horizons);
         const timing = firstHorizon === lastHorizon
@@ -1809,9 +1827,9 @@ return module.exports; })();</script>
         byId("impact-table").innerHTML = `<p class="muted">The chart shows the lost value over time: paused contributions and forfeited match with the growth they would have earned; retirement investments are stacked. Horizons are measured from the plan start (${esc(result.config.startMonth)}). An investment's pause runs from its first to its last paused month; a partially paused final month counts as paused. Paused contributions are assumed invested at the end of each month and compounded monthly at ${pct(result.config.investmentAnnualReturn)} a year. Values are nominal and before taxes.</p>
 			${short.length > 0 ? `<p class="muted">The pause lasts at least as long as the horizon for ${short.map((i) => esc(i.name)).join(", ")}, so growth is measured until the pause ends.</p>` : ""}
 			<div class="scroll"><table class="result-breakdown" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">Investment</th><th role="columnheader">Type</th><th role="columnheader" class="num">Months paused</th><th role="columnheader" class="num">Horizon</th><th role="columnheader" class="num">Not invested</th><th role="columnheader" class="num">Match forfeited</th><th role="columnheader" class="num">Growth lost during pause</th><th role="columnheader" class="num">Growth lost after pause</th><th role="columnheader" class="num">Shortfall at horizon</th></tr></thead><tbody role="rowgroup">${[...retirement, ...other].map(row).join("")}</tbody></table></div>`;
-        const end = Math.max(...active.map((i) => Math.max(Math.round(i.horizonYears * 12), ...i.paused.map((e) => e.offset + 1))));
+        const end = Math.max(...active.map(impactHorizonMonths));
         const seriesFor = (i, index) => {
-            const horizon = Math.max(Math.round(i.horizonYears * 12), ...i.paused.map((e) => e.offset + 1));
+            const horizon = impactHorizonMonths(i);
             const points = [];
             for (let t = 0; t <= end; t++) {
                 points.push([toUtc(model.addMonths(result.config.startMonth, t)), t <= horizon ? model.pausedValueAt(i.paused, t, result.config.investmentAnnualReturn) : null]);

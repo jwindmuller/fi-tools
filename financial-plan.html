@@ -28,11 +28,34 @@
 		.paths table { font-size: 13px; }
 		.paths td:last-child { text-align: right; padding-right: 0; }
 		.container.tools p { margin-bottom: 10px; }
+		.container.tools .status p { margin: 0; color: #1d1d1b; }
+		.container.tools .status .error { margin-bottom: 8px; color: #8a1f2a; }
+		.fields + div > p { margin-top: 14px; }
 		.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 		button { font: inherit; font-size: 14px; padding: 7px 12px; border: 1px solid #386fa4; border-radius: 8px; background: #fffdf6; color: #2f5d8a; cursor: pointer; }
 		button.primary { background: #386fa4; color: #fff; }
 		.error { padding: 10px 12px; border: 1px solid #b02a37; border-radius: 8px; background: #fdf0f0; color: #8a1f2a; overflow-wrap: anywhere; }
+		button:disabled { opacity: 0.4; cursor: default; }
 		summary { cursor: pointer; }
+		#plan-editor > summary { font-weight: 600; margin-bottom: 8px; }
+		#plan-form { min-width: 0; margin: 0; padding: 0; border: 0; }
+		#plan-form:disabled { opacity: 0.5; }
+		.plan-section { border-top: 1px solid #ede9df; padding: 10px 0; }
+		.plan-section > :not(summary) { margin-top: 10px; }
+		.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-items: start; }
+		.field { min-width: 0; font-size: 14px; }
+		.field label { display: block; margin-bottom: 4px; }
+		.field input, .field select { box-sizing: border-box; width: 100%; font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid #c9c4b5; border-radius: 8px; background: #fff; color: inherit; }
+		.field input::placeholder { color: #a09b8c; }
+		.field [aria-invalid] { border-color: #b02a37; }
+		.field small { display: block; margin-top: 4px; color: #5d5d59; }
+		.field .field-error { color: #b02a37; }
+		.field small[hidden] { display: none; }
+		.with-unit { display: flex; align-items: center; gap: 6px; }
+		.item { display: grid; gap: 10px; justify-items: start; padding: 12px; margin-bottom: 10px; background: #f7f3e8; border: 1px solid #e3dece; border-radius: 10px; }
+		.item .fields { width: 100%; }
+		button.remove { padding: 3px 10px; font-size: 13px; border-color: #b02a37; color: #b02a37; }
+		.status { position: sticky; bottom: 0; margin: 0 -20px 12px; padding: 10px 20px; background: #eef6ee; border-block: 1px solid #d5e7d5; color: #1d1d1b; }
 		textarea { box-sizing: border-box; width: 100%; height: 420px; margin-top: 10px; padding: 10px; border: 1px solid #d8d4c8; border-radius: 8px; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
 	</style>
 </head>
@@ -40,23 +63,31 @@
 	<main>
 	<section class="container tools" id="tools">
 		<h1>Financial plan</h1>
-		<p>See how income, costs, loans and investments could develop, month by month. Start by editing the example, or open your own plan file.</p>
+		<p>See how income, costs, loans and investments could develop, month by month. Change the example, start blank, or open a plan you saved.</p>
 		<p>Plan: <strong id="plan-name"></strong></p>
 		<div class="actions">
 			<button type="button" class="primary" id="open-plan">Open plan file</button>
 			<button type="button" id="save-plan">Save plan file</button>
 			<button type="button" id="save-figures">Save monthly figures</button>
+			<button type="button" id="blank-plan">Start blank</button>
 			<button type="button" id="load-example">Load example</button>
 			<input type="file" id="plan-file" accept=".json,application/json" hidden>
 		</div>
-		<p class="error" id="plan-error" role="alert" hidden></p>
-		<details id="plan-editor">
+		<details id="plan-editor" open>
 			<summary>Edit the plan</summary>
-			<textarea id="plan-text" aria-label="Plan settings" spellcheck="false" autocomplete="off"></textarea>
-			<div class="actions"><button type="button" class="primary" id="apply-plan">Update the page</button></div>
-			<p>Rates are decimals: 0.05 is 5%. Months are written as year and month: 2027-01.</p>
+			<fieldset id="plan-form"></fieldset>
+			<details class="plan-section" id="text-editor">
+				<summary>Edit as text</summary>
+				<p>The plan as it's saved in the file. Rates are decimals: 0.05 is 5%.</p>
+				<textarea id="plan-text" aria-label="Plan settings" spellcheck="false" autocomplete="off"></textarea>
+				<div class="actions"><button type="button" id="apply-plan">Update the page</button></div>
+			</details>
 		</details>
-		<p>Your plan is never sent anywhere. This browser remembers it until you load the example or clear the site's data.</p>
+		<div class="status">
+			<p class="error" id="plan-error" role="alert" hidden></p>
+			<p id="plan-result"></p>
+		</div>
+		<p>Your plan is never sent anywhere. This browser remembers it until you replace it or clear the site's data.</p>
 	</section>
 	<div id="plan"></div>
 	</main>
@@ -478,7 +509,7 @@ var echarts=(()=>{var jc=Object.defineProperty;var Jw=Object.getOwnPropertyDescr
     "dist/financial-plan/PlanConfig.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
-      exports.FUN_MONEY = void 0;
+      exports.sameName = exports.FUN_MONEY = void 0;
       exports.addMonths = addMonths;
       exports.monthsBetween = monthsBetween;
       exports.parsePlan = parsePlan;
@@ -554,8 +585,9 @@ var echarts=(()=>{var jc=Object.defineProperty;var Jw=Object.getOwnPropertyDescr
         }
       };
       var sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+      exports.sameName = sameName;
       function rejectDuplicates(items, where) {
-        const repeated = items.find((item, index) => items.findIndex((other) => sameName(other.name, item.name)) !== index);
+        const repeated = items.find((item, index) => items.findIndex((other) => (0, exports.sameName)(other.name, item.name)) !== index);
         if (repeated)
           fail(`${where} uses the name "${repeated.name}" more than once`);
       }
@@ -679,11 +711,11 @@ var echarts=(()=>{var jc=Object.defineProperty;var Jw=Object.getOwnPropertyDescr
           rejectDuplicates(sources, "costs, savings and fun money");
           const redirects = {};
           for (const [name, amount] of Object.entries(fund.amounts("redirectUntilFull"))) {
-            const source = sources.find((item) => sameName(item.name, name));
+            const source = sources.find((item) => (0, exports.sameName)(item.name, name));
             if (!source)
               return fail(`emergencyFund.redirectUntilFull lists "${name}", which is not in costs or savings, or "${exports.FUN_MONEY}"`);
             if (amount > source.monthly)
-              fail(`emergencyFund.redirectUntilFull takes more from "${name}" than its monthly amount`);
+              fail(`emergencyFund.redirectUntilFull.${name} must not be more than the monthly amount of "${source.name}"`);
             if (source.name in redirects)
               fail(`emergencyFund.redirectUntilFull lists "${source.name}" more than once`);
             redirects[source.name] = amount;
@@ -696,6 +728,334 @@ var echarts=(()=>{var jc=Object.defineProperty;var Jw=Object.getOwnPropertyDescr
           };
         }
         return result;
+      }
+    }
+  });
+
+  // dist/financial-plan/PlanForm.js
+  var require_PlanForm = __commonJS({
+    "dist/financial-plan/PlanForm.js"(exports) {
+      "use strict";
+      Object.defineProperty(exports, "__esModule", { value: true });
+      exports.createPlanForm = createPlanForm;
+      var PlanConfig_1 = require_PlanConfig();
+      var NAME = { key: "name", label: "Name", kind: "text" };
+      var OPTIONAL = "Optional";
+      var PLAN_FIELDS = [
+        { key: "currency", label: "Currency", kind: "text", hint: "Three-letter code, such as USD" },
+        { key: "start", label: "First month", kind: "month" },
+        { key: "months", label: "Length in months", kind: "whole", fallback: "60" },
+        { key: "longTermEnd", label: "Long-term charts end", kind: "month", hint: "Blank for 25 years" },
+        { key: "investmentReturn", label: "Investment return per year", kind: "percent", fallback: "7" },
+        { key: "inflation.rate", label: "Inflation per year", kind: "percent", fallback: "0", hint: "Raises costs, savings and investing, but not loan payments" },
+        { key: "inflation.month", label: "Inflation applies each", kind: "monthOfYear" }
+      ];
+      var INCOME_FIELDS = [
+        { key: "income.netMonthly", label: "Take-home pay per month", kind: "money", hint: "For the whole household, after tax and payroll deductions" },
+        { key: "income.raiseRate", label: "Raise per year", kind: "percent", fallback: "0" },
+        { key: "income.raiseMonth", label: "Raise applies each", kind: "monthOfYear" }
+      ];
+      var FUN_MONEY_FIELDS = [
+        { key: "funMoney.monthly", label: "Fun money per month", kind: "money", fallback: "0" },
+        { key: "funMoney.yearlyIncrease", label: "Increase per year", kind: "percent", fallback: "0", hint: "Used instead of inflation" }
+      ];
+      var FUND_FIELDS = [
+        { key: "emergencyFund.goal", label: "Goal", kind: "money" },
+        { key: "emergencyFund.balance", label: "Saved so far", kind: "money", fallback: "0" },
+        { key: "emergencyFund.monthly", label: "Added per month", kind: "money", fallback: "0", hint: "Joins the margin once the fund is full" }
+      ];
+      var PEOPLE = {
+        key: "people",
+        title: "People",
+        addLabel: "Add a person",
+        newName: "New person",
+        blank: { grossAnnual: 0 },
+        minimum: 1,
+        fields: [
+          NAME,
+          { key: "grossAnnual", label: "Gross pay per year", kind: "money", hint: "Before tax" },
+          { key: "payrollInvesting.rate", label: "Invested from payroll", kind: "percent", fallback: "0", hint: "Share of gross pay, taken before take-home pay" },
+          { key: "payrollInvesting.employerMatch", label: "Employer match", kind: "percent", fallback: "0", hint: "50% adds half of what is invested from payroll" },
+          { key: "investing.monthly", label: "Invested per month", kind: "money", fallback: "0", hint: "From take-home pay" },
+          { key: "investing.balance", label: "Invested so far", kind: "money", fallback: "0" },
+          { key: "investing.yearlyIncrease", label: "Invest more each year", kind: "percent", hint: "Optional. Share of gross pay added each January, from the margin" },
+          { key: "investing.maxShareOfGross", label: "Stop increasing at", kind: "percent", fallback: "100", hint: "Share of gross pay" }
+        ]
+      };
+      var INVESTMENTS = {
+        key: "otherInvestments",
+        title: "Other investments",
+        addLabel: "Add an investment",
+        newName: "New investment",
+        blank: { monthly: 0 },
+        fields: [
+          NAME,
+          { key: "monthly", label: "Added per month", kind: "money" },
+          { key: "balance", label: "Invested so far", kind: "money", fallback: "0" },
+          { key: "lifetimeLimit", label: "Most you can still add", kind: "money", hint: OPTIONAL },
+          { key: "end", label: "First month without it", kind: "month", hint: OPTIONAL }
+        ]
+      };
+      var COSTS = {
+        key: "costs",
+        title: "Costs",
+        hint: "Leave out loan payments, which go under Loans.",
+        addLabel: "Add a cost",
+        newName: "New cost",
+        blank: { monthly: 0 },
+        fields: [
+          NAME,
+          { key: "monthly", label: "Per month", kind: "money" },
+          { key: "start", label: "First month", kind: "month", hint: OPTIONAL },
+          { key: "end", label: "First month without it", kind: "month", hint: OPTIONAL }
+        ]
+      };
+      var LOANS = {
+        key: "loans",
+        title: "Loans",
+        hint: "Payments stay the same and stop once a loan is paid off.",
+        addLabel: "Add a loan",
+        newName: "New loan",
+        blank: { balance: 0, rate: 0, payment: 0 },
+        fields: [
+          NAME,
+          { key: "balance", label: "Balance", kind: "money" },
+          { key: "rate", label: "Interest per year", kind: "percent" },
+          { key: "payment", label: "Payment per month", kind: "money" },
+          { key: "extraFromMargin", label: "Extra payment to compare", kind: "percent", fallback: "25", hint: "Share of the margin" },
+          { key: "extraPaymentLimits.minimum", label: "Smallest extra payment", kind: "money", fallback: "0" },
+          { key: "extraPaymentLimits.yearlyMaximum", label: "Most extra per year", kind: "money", hint: OPTIONAL },
+          { key: "extraPaymentLimits.yearStartsIn", label: "That year starts in", kind: "monthOfYear" }
+        ]
+      };
+      var SAVINGS = {
+        key: "savings",
+        title: "Savings",
+        addLabel: "Add savings",
+        newName: "New savings",
+        blank: { monthly: 0 },
+        fields: [NAME, { key: "monthly", label: "Per month", kind: "money" }]
+      };
+      var MONTH_NAMES = Array.from({ length: 12 }, (_, month) => new Date(Date.UTC(2e3, month, 1)).toLocaleString("en", { month: "long", timeZone: "UTC" }));
+      function readSetting(values, key) {
+        return key.split(".").reduce((value, part) => value?.[part], values);
+      }
+      function writeSetting(values, key, value) {
+        const parts = key.split(".");
+        const last = parts.pop();
+        const target = parts.reduce((object, part) => object[part] ?? (object[part] = {}), values);
+        if (value === void 0)
+          delete target[last];
+        else
+          target[last] = value;
+      }
+      var tidy = (value) => Number(value.toFixed(8));
+      function create(tag, properties = {}, ...children) {
+        const node = Object.assign(document.createElement(tag), properties);
+        node.append(...children);
+        return node;
+      }
+      function createPlanForm(container, onChange) {
+        let plan = {};
+        let nextId = 1;
+        const fields = /* @__PURE__ */ new Map();
+        const fundNames = /* @__PURE__ */ new WeakMap();
+        const forget = (prefix) => {
+          for (const path of [...fields.keys()])
+            if (path.startsWith(prefix))
+              fields.delete(path);
+        };
+        function fieldElement(field, path, value, write) {
+          const id = `field-${nextId++}`;
+          const error = create("small", { className: "field-error", id: `${id}-error`, hidden: true });
+          let input;
+          if (field.kind === "monthOfYear") {
+            input = create("select", {}, ...MONTH_NAMES.map((name, index) => create("option", { value: String(index + 1), textContent: name })));
+            input.value = String(value ?? 1);
+            input.addEventListener("change", () => write(Number(input.value)));
+          } else {
+            const numeric = field.kind === "money" || field.kind === "percent" || field.kind === "whole";
+            const box = create("input", { type: numeric ? "number" : field.kind === "month" ? "month" : "text" });
+            if (numeric)
+              Object.assign(box, { min: "0", step: field.kind === "whole" ? "1" : "any", inputMode: "decimal" });
+            box.placeholder = field.fallback ?? (field.kind === "month" ? "YYYY-MM" : "");
+            box.autocomplete = "off";
+            box.value = value === void 0 ? "" : String(field.kind === "percent" ? tidy(Number(value) * 100) : value);
+            box.addEventListener("change", () => {
+              const text = box.value.trim();
+              if (box.validity.badInput)
+                write("not a number");
+              else if (!text)
+                write(void 0);
+              else
+                write(field.kind === "percent" ? tidy(Number(text) / 100) : numeric ? Number(text) : text);
+            });
+            input = box;
+          }
+          input.id = id;
+          fields.set(path, { input, error });
+          const control = field.kind === "percent" ? create("span", { className: "with-unit" }, input, document.createTextNode("%")) : input;
+          const element = create("div", { className: "field" }, create("label", { htmlFor: id, textContent: field.label }), control);
+          if (field.hint) {
+            element.append(create("small", { id: `${id}-hint`, textContent: field.hint }));
+            input.setAttribute("aria-describedby", `${id}-hint`);
+          }
+          element.append(error);
+          return element;
+        }
+        const settingFields = (list) => create("div", { className: "fields" }, ...list.map((field) => fieldElement(field, field.key, readSetting(plan, field.key), (value) => {
+          writeSetting(plan, field.key, value);
+          onChange(plan);
+        })));
+        const section = (title, ...children) => create("details", { className: "plan-section" }, create("summary", { textContent: title }), ...children);
+        const fundSources = () => [
+          ...[...plan.costs ?? [], ...plan.savings ?? []].map((item) => item.name).filter(Boolean),
+          PlanConfig_1.FUN_MONEY
+        ];
+        const redirectKey = (name) => Object.keys(plan.emergencyFund?.redirectUntilFull ?? {}).find((key) => (0, PlanConfig_1.sameName)(key, name));
+        function renameInFund(item) {
+          const before = fundNames.get(item);
+          if (!item.name || before !== void 0 && (0, PlanConfig_1.sameName)(before, item.name))
+            return;
+          if (fundSources().filter((name) => (0, PlanConfig_1.sameName)(name, item.name)).length > 1)
+            return;
+          const key = before === void 0 ? void 0 : redirectKey(before);
+          if (key !== void 0) {
+            const redirects2 = plan.emergencyFund.redirectUntilFull;
+            redirects2[item.name] = redirects2[key];
+            delete redirects2[key];
+          }
+          fundNames.set(item, item.name);
+        }
+        const redirects = create("div");
+        function showRedirects() {
+          const prefix = "emergencyFund.redirectUntilFull.";
+          forget(prefix);
+          redirects.replaceChildren();
+          if (!plan.emergencyFund)
+            return;
+          redirects.append(create("p", { textContent: "Until the fund is full, also take this much per month from:" }), create("div", { className: "fields" }, ...fundSources().map((name) => {
+            const key = redirectKey(name) ?? name;
+            const field = { key, label: name, kind: "money", fallback: "0" };
+            return fieldElement(field, prefix + key, plan.emergencyFund.redirectUntilFull?.[key], (value) => {
+              var _a;
+              const amounts = (_a = plan.emergencyFund).redirectUntilFull ?? (_a.redirectUntilFull = {});
+              if (value === void 0)
+                delete amounts[key];
+              else
+                amounts[key] = value;
+              onChange(plan);
+            });
+          })));
+        }
+        function listSection(list) {
+          const inFund = list === COSTS || list === SAVINGS;
+          const items = create("div");
+          const add = create("button", { type: "button", textContent: list.addLabel });
+          const showItems = () => {
+            forget(`${list.key}[`);
+            const values = plan[list.key] ?? [];
+            items.replaceChildren(...values.map((item, index) => {
+              if (inFund && item.name)
+                fundNames.set(item, item.name);
+              const remove = create("button", { type: "button", className: "remove", textContent: "Remove", disabled: values.length <= (list.minimum ?? 0) });
+              remove.setAttribute("aria-label", `Remove ${item.name ?? "item"}`);
+              remove.addEventListener("click", () => {
+                const key = inFund ? redirectKey(fundNames.get(item) ?? "") : void 0;
+                if (key !== void 0)
+                  delete plan.emergencyFund.redirectUntilFull[key];
+                values.splice(index, 1);
+                showItems();
+                if (inFund)
+                  showRedirects();
+                add.focus();
+                onChange(plan);
+              });
+              return create("div", { className: "item" }, create("div", { className: "fields" }, ...list.fields.map((field) => fieldElement(field, `${list.key}[${index + 1}].${field.key}`, readSetting(item, field.key), (value) => {
+                writeSetting(item, field.key, value);
+                if (field === NAME) {
+                  remove.setAttribute("aria-label", `Remove ${item.name ?? "item"}`);
+                  if (inFund) {
+                    renameInFund(item);
+                    showRedirects();
+                  }
+                }
+                onChange(plan);
+              }))), remove);
+            }));
+          };
+          add.addEventListener("click", () => {
+            var _a;
+            const values = plan[_a = list.key] ?? (plan[_a] = []);
+            let name = list.newName;
+            for (let number = 2; [...values, ...plan.costs ?? [], ...plan.savings ?? []].some((item) => (0, PlanConfig_1.sameName)(item.name ?? "", name)); number++) {
+              name = `${list.newName} ${number}`;
+            }
+            values.push({ name, ...list.blank });
+            showItems();
+            if (inFund)
+              showRedirects();
+            const field = fields.get(`${list.key}[${values.length}].name`).input;
+            field.focus();
+            field.select();
+            onChange(plan);
+          });
+          showItems();
+          return [...list.hint ? [create("p", { textContent: list.hint })] : [], items, add];
+        }
+        function fundSection() {
+          const body = create("div");
+          const toggle = create("input", { type: "checkbox", id: "has-emergency-fund", checked: plan.emergencyFund !== void 0 });
+          let removed = { goal: 0 };
+          const showBody = () => {
+            forget("emergencyFund.");
+            body.replaceChildren(...plan.emergencyFund ? [settingFields(FUND_FIELDS), redirects] : []);
+            showRedirects();
+          };
+          toggle.addEventListener("change", () => {
+            if (toggle.checked) {
+              const names = fundSources();
+              const amounts = Object.entries(removed.redirectUntilFull ?? {}).filter(([key]) => names.some((name) => (0, PlanConfig_1.sameName)(name, key)));
+              plan.emergencyFund = { ...removed, redirectUntilFull: Object.fromEntries(amounts) };
+            } else {
+              removed = plan.emergencyFund;
+              delete plan.emergencyFund;
+            }
+            showBody();
+            onChange(plan);
+          });
+          showBody();
+          return [create("label", { className: "check" }, toggle, document.createTextNode(" Include an emergency fund")), body];
+        }
+        return {
+          show(next) {
+            plan = next;
+            fields.clear();
+            const open = new Set(Array.from(container.querySelectorAll("details[open] > summary"), (summary) => summary.textContent));
+            container.replaceChildren(section("Plan and assumptions", settingFields(PLAN_FIELDS)), section("Income", settingFields(INCOME_FIELDS)), ...[PEOPLE, INVESTMENTS, COSTS, LOANS].map((list) => section(list.title, ...listSection(list))), section("Savings and fun money", ...listSection(SAVINGS), settingFields(FUN_MONEY_FIELDS)), section("Emergency fund", ...fundSection()));
+            container.querySelectorAll("details").forEach((details) => details.open = open.has(details.querySelector("summary").textContent));
+          },
+          showError(message) {
+            const path = [...fields.keys()].filter((key) => message.startsWith(`${key} `)).sort((a, b) => b.length - a.length)[0];
+            if (path === void 0)
+              return false;
+            const { input, error } = fields.get(path);
+            const problem = message.slice(path.length + 1);
+            error.textContent = problem === "must be text" ? "Enter a name" : problem.startsWith("must be a decimal") ? "Enter a percentage from 0 to 100" : problem[0].toUpperCase() + problem.slice(1);
+            error.hidden = false;
+            input.setAttribute("aria-invalid", "true");
+            const details = input.closest("details");
+            if (details)
+              details.open = true;
+            return true;
+          },
+          clearErrors() {
+            for (const { input, error } of fields.values()) {
+              error.hidden = true;
+              input.removeAttribute("aria-invalid");
+            }
+          }
+        };
       }
     }
   });
@@ -867,6 +1227,7 @@ var echarts=(()=>{var jc=Object.defineProperty;var Jw=Object.getOwnPropertyDescr
     "dist/financial-plan/PlanPage.js"(exports) {
       Object.defineProperty(exports, "__esModule", { value: true });
       var PlanConfig_1 = require_PlanConfig();
+      var PlanForm_1 = require_PlanForm();
       var Projection_1 = require_Projection();
       var PERSON_COLORS = ["#1d6fa8", "#7e57c2", "#c2577e", "#3d8b8b"];
       var OTHER_COLORS = ["#52b788", "#bc6c25", "#8a9a5b", "#b08968"];
@@ -1206,7 +1567,17 @@ var echarts=(()=>{var jc=Object.defineProperty;var Jw=Object.getOwnPropertyDescr
         ].filter(([amount]) => amount !== 0).map(([amount, name]) => `${money(amount)} ${name}`).join(" \u2212 ")} = <strong>${money(first.margin)}</strong>`]);
         return rows.filter(([, details]) => details !== "");
       }
+      var shown;
+      function chosenComparison() {
+        const loans = shown?.loans.filter((loan2) => loan2.balance > 0) ?? [];
+        if (loans.length === 0)
+          return void 0;
+        const loan = loans[Number(element("debt-selector").value)];
+        const share = element("debt-margin-slider").value;
+        return { loan: loan.name, share: share === String(Math.round(loan.extraFromMargin * 100)) ? void 0 : share };
+      }
       function showPlan(plan) {
+        const chosen = chosenComparison();
         const rows = (0, Projection_1.buildProjection)(plan, (0, Projection_1.longTermMonths)(plan));
         const data = buildPageData(plan, rows);
         const planEnd = rows[plan.months - 1].month;
@@ -1214,7 +1585,9 @@ var echarts=(()=>{var jc=Object.defineProperty;var Jw=Object.getOwnPropertyDescr
         const money = new Intl.NumberFormat("en", { style: "currency", currency: plan.currency, currencyDisplay: "narrowSymbol" });
         const returnText = percent(plan.investmentReturn);
         const longTermEnd = monthLabel(plan.longTermEnd);
-        const startShare = data.loans.length ? Math.round(data.loans[0].extraFromMargin * 100) : 0;
+        const sameLoan = data.loans.findIndex((loan) => loan.name === chosen?.loan);
+        const startLoan = Math.max(0, sameLoan);
+        const startShare = data.loans.length === 0 ? 0 : sameLoan >= 0 && chosen?.share !== void 0 ? Number(chosen.share) : Math.round(data.loans[startLoan].extraFromMargin * 100);
         removeCharts();
         element("plan").innerHTML = `
 	<section class="container">
@@ -1249,7 +1622,7 @@ ${data.loans.length === 0 ? "" : `	<section class="container">
 		<div class="controls">
 			<div>
 				<label for="debt-selector">Loan</label>
-				<select id="debt-selector">${data.loans.map((loan, index) => `<option value="${index}">${escapeHtml(loan.name)}</option>`).join("")}</select>
+				<select id="debt-selector">${data.loans.map((loan, index) => `<option value="${index}"${index === startLoan ? " selected" : ""}>${escapeHtml(loan.name)}</option>`).join("")}</select>
 			</div>
 			<div class="slider">
 				<label for="debt-margin-slider">Share of margin: <strong id="debt-margin-display"></strong> <span id="debt-margin-dollar"></span></label>
@@ -1266,7 +1639,9 @@ ${data.loans.length === 0 ? "" : `	<section class="container">
 		<div class="chart" id="chart-debt-cumulative"></div>
 	</section>
 `}`;
+        element("plan-result").innerHTML = `Margin: <strong>${money.format(rows[0].margin)}</strong>/mo in ${monthLabel(rows[0].month)}, <strong>${money.format(rows[plan.months - 1].margin)}</strong>/mo in ${monthLabel(planEnd)}`;
         drawCharts(data);
+        shown = plan;
       }
       var STORAGE_KEY = "financial-plan:plan";
       function readStored() {
@@ -1282,9 +1657,18 @@ ${data.loans.length === 0 ? "" : `	<section class="container">
         const editor = element("plan-text");
         const fileInput = element("plan-file");
         let current = example;
+        let editedIn = "form";
+        const form = (0, PlanForm_1.createPlanForm)(element("plan-form"), (plan) => {
+          editedIn = "form";
+          editor.value = JSON.stringify(plan, null, 2) + "\n";
+          applyEdits();
+        });
         const showError = (message) => {
           element("plan-error").textContent = message;
           element("plan-error").hidden = !message;
+        };
+        const enableForm = (enabled) => {
+          element("plan-form").disabled = !enabled;
         };
         const readPlan = (text) => {
           let value;
@@ -1305,28 +1689,47 @@ ${data.loans.length === 0 ? "" : `	<section class="container">
           } catch {
           }
         };
-        const open = (next) => {
-          try {
-            showPlan(readPlan(next.text));
-          } catch (error) {
-            showError(`${next.name}: ${error.message}`);
-            return false;
-          }
+        const open = (next, updateForm = true) => {
+          showPlan(readPlan(next.text));
           current = next;
           editor.value = next.text;
+          if (updateForm)
+            form.show(JSON.parse(next.text));
+          form.clearErrors();
+          enableForm(true);
           showError("");
           keep();
-          return true;
+        };
+        const openOrExplain = (next) => {
+          try {
+            open(next);
+          } catch (error) {
+            showError(`${next.name}: ${error.message}`);
+          }
         };
         const mayReplace = () => !(current.edited || editor.value !== current.text) || confirm(`Replace "${current.name}"? Edits you haven't saved to a file will be lost.`);
         const openFile = async (file) => {
           if (file && mayReplace())
-            open({ name: file.name, text: await file.text(), edited: false });
+            openOrExplain({ name: file.name, text: await file.text(), edited: false });
         };
         const applyEdits = () => {
-          if (editor.value === current.text)
-            return element("plan-error").hidden || open(current);
-          return open({ name: current === example ? "financial-plan.json" : current.name, text: editor.value, edited: true });
+          const next = editor.value === current.text ? current : { name: current === example ? "financial-plan.json" : current.name, text: editor.value, edited: true };
+          if (next === current && element("plan-error").hidden)
+            return true;
+          try {
+            open(next, editedIn === "text");
+            return true;
+          } catch (error) {
+            const message = error.message;
+            form.clearErrors();
+            if (editedIn === "form" && form.showError(message.replace("Invalid plan: ", ""))) {
+              showError("Correct the marked field to update the page.");
+            } else {
+              showError(message);
+            }
+            enableForm(editedIn === "form");
+            return false;
+          }
         };
         const saveFile = (name, text) => {
           const link = document.createElement("a");
@@ -1340,6 +1743,8 @@ ${data.loans.length === 0 ? "" : `	<section class="container">
           await openFile(fileInput.files?.[0]);
           fileInput.value = "";
         });
+        editor.addEventListener("input", () => editedIn = "text");
+        editor.addEventListener("change", applyEdits);
         element("apply-plan").addEventListener("click", applyEdits);
         element("save-plan").addEventListener("click", () => {
           const valid = applyEdits();
@@ -1359,21 +1764,40 @@ ${data.loans.length === 0 ? "" : `	<section class="container">
           if (mayReplace())
             open(example);
         });
+        element("blank-plan").addEventListener("click", () => {
+          if (!mayReplace())
+            return;
+          const today = /* @__PURE__ */ new Date();
+          const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+          const blank = {
+            currency: shown?.currency ?? "USD",
+            start: (0, PlanConfig_1.addMonths)(month, 1),
+            months: 60,
+            income: { netMonthly: 0 },
+            people: [{ name: "Me", grossAnnual: 0 }]
+          };
+          open({ name: "financial-plan.json", text: JSON.stringify(blank, null, 2) + "\n", edited: false });
+          element("plan-form").querySelectorAll("details").forEach((details, index) => details.open = index === 0);
+        });
         document.addEventListener("dragover", (event) => event.preventDefault());
         document.addEventListener("drop", (event) => {
           event.preventDefault();
           openFile(event.dataTransfer?.files[0]);
         });
         const stored = readStored();
-        if (!stored || open(stored)) {
-          if (!stored)
-            open(example);
-          return;
+        if (!stored)
+          return open(example);
+        try {
+          open(stored);
+        } catch (error) {
+          current = stored;
+          editor.value = stored.text;
+          editedIn = "text";
+          element("plan-name").textContent = stored.name;
+          showError(`${stored.name}: ${error.message}`);
+          enableForm(false);
+          element("text-editor").open = true;
         }
-        current = stored;
-        editor.value = stored.text;
-        element("plan-name").textContent = stored.name;
-        element("plan-editor").open = true;
       }
       start();
     }
